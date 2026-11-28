@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЭДО Квартира №15 — Система документооборота и управления</title>
+<style>
+  :root {
+    --primary: #1a56db;
+    --primary-dark: #103996;
+    --sidebar: #111c33;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .hidden { display: none !important; }
+
+  /* Login */
+  #loginScreen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); padding: 16px;
+  }
+  .login-box {
+    background: #fff; width: 100%; max-width: 400px; border-radius: 12px;
+    padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+  .login-box h1 { margin: 0 0 6px; font-size: 20px; color: var(--primary-dark); }
+  .login-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; outline: none; background: #fff;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+  .btn {
+    padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+  .w-100 { width: 100%; justify-content: center; }
+
+  /* App Layout */
+  .topbar {
+    background: var(--primary); color: #fff; height: 54px; padding: 0 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  .badge-status {
+    font-size: 11px; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,0.18);
+  }
+  .layout { display: flex; min-height: calc(100vh - 54px); }
+  .sidebar {
+    width: 240px; background: var(--sidebar); color: #cbd5e1; padding: 14px 10px; flex-shrink: 0;
+  }
+  .nav-btn {
+    width: 100%; text-align: left; background: transparent; border: none; color: #cbd5e1;
+    padding: 10px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+  .main { flex: 1; padding: 20px; max-width: 1200px; }
+  .card {
+    background: var(--card); border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .card-head h2 { margin: 0; font-size: 17px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .stat-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;
+  }
+  .stat-box .num { font-size: 22px; font-weight: 700; color: var(--primary-dark); }
+  .stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+  th { background: #f8fafc; font-weight: 600; color: #334155; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  }
+  .pill-new { background: #dbeafe; color: #1e40af; }
+  .pill-work { background: #fef3c7; color: #92400e; }
+  .pill-done { background: #dcfce7; color: #166534; }
+
+  /* Modal & Print */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    background: #fff; border-radius: 10px; max-width: 680px; width: 100%;
+    max-height: 90vh; overflow-y: auto; padding: 22px;
+  }
+  .ep-stamp {
+    border: 2px solid #0f172a; border-radius: 8px; padding: 8px 12px;
+    font-size: 11px; line-height: 1.35; display: inline-block; max-width: 340px;
+    background: #fff; color: #0f172a; margin-top: 12px;
+  }
+  .ep-title { font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #0f172a; padding-bottom: 3px; margin-bottom: 4px; font-size: 10px; }
+
+  @media (max-width: 768px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; display: flex; overflow-x: auto; padding: 8px; }
+    .nav-btn { white-space: nowrap; width: auto; }
+  }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      position: fixed; left: 0; top: 0; width: 100%; padding: 20px; background: #fff;
+    }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <h1>ЭДО • Квартира №15</h1>
+    <p>Система внутреннего документооборота, дежурств и учёта ЖКХ</p>
+    <div class="field">
+      <label>Логин</label>
+      <input type="text" id="loginUser" placeholder="Введите логин">
+    </div>
+    <div class="field">
+      <label>Пароль</label>
+      <input type="password" id="loginPass" placeholder="Введите пароль">
+    </div>
+    <div id="loginErr" style="color:#dc2626;font-size:12px;margin-bottom:10px;" class="hidden">Неверный логин или пароль</div>
+    <button type="button" class="btn btn-primary w-100" id="btnDoLogin">Войти в систему</button>
+  </div>
+</div>
+
+<div id="appScreen" class="hidden">
+  <div class="topbar">
+    <div class="brand">
+      <span>🏠 Квартира №15 — ЭДО</span>
+      <span class="badge-status" id="syncBadge">Синхронизация...</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="currentUserLabel" style="font-size:13px;"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="btnLogout">Выйти</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <button type="button" class="nav-btn active" data-tab="docs">📄 Приказы и документы</button>
+      <button type="button" class="nav-btn" data-tab="duties">🧹 График дежурств</button>
+      <button type="button" class="nav-btn" data-tab="jkh">💡 Счётчики и ЖКХ</button>
+      <button type="button" class="nav-btn admin-only" data-tab="users">👥 Жильцы и доступ</button>
+    </div>
+
+    <div class="main">
+      <!-- TAB: DOCS -->
+      <div id="tab-docs" class="tab-pane">
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="stat-box"><div class="num" id="statTotalDocs">0</div><div class="lbl">Всего документов</div></div>
+          <div class="stat-box"><div class="num" id="statActiveDocs">0</div><div class="lbl">На исполнении</div></div>
+          <div class="stat-box"><div class="num" id="statDoneDocs">0</div><div class="lbl">Исполнено</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Приказы, распоряжения и заявления</h2>
+            <button type="button" class="btn btn-primary" id="btnOpenNewDoc">+ Создать документ</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Дата</th>
+                  <th>Тип / Заголовок</th>
+                  <th>Ответственный</th>
+                  <th>Срок</th>
+                  <th>Статус</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="docsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: DUTIES -->
+      <div id="tab-duties" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2>График дежурств и уборки (Квартира №15)</h2>
+            <button type="button" class="btn btn-primary" id="btnAddDuty">+ Назначить дежурство</button>
+          </div>
+          <div class="grid-2" id="dutyFormBox" style="margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;">
+            <div class="field" style="margin:0;">
+              <label>Дата / День</label>
+              <input type="text" id="dutyDate" placeholder="Например: Суббота, 29.11">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Задача (уборка, мусор, кухня)</label>
+              <input type="text" id="dutyTask" placeholder="Генеральная уборка / Вынос мусора">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Ответственный жилец</label>
+              <select id="dutyUser"></select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn btn-ok w-100" id="btnSaveDuty">Сохранить в график</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Дата</th>
+                  <th>Задача</th>
+                  <th>Ответственный</th>
+                  <th>Отметка</th>
+                  <th>Действие</th>
+                </tr>
+              </thead>
+              <tbody id="dutiesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: JKH -->
+      <div id="tab-jkh" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2>Показания счётчиков и оплата квитанций ЖКХ</h2>
+          </div>
+          <div class="grid-3" style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:14px;">
+            <div class="field" style="margin:0;">
+              <label>Месяц / Дата</label>
+              <input type="text" id="jkhPeriod" placeholder="Ноябрь 2026">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Холодная вода (м³)</label>
+              <input type="number" step="0.01" id="jkhCold" placeholder="0.00">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Горячая вода (м³)</label>
+              <input type="number" step="0.01" id="jkhHot" placeholder="0.00">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Электроэнергия (кВт·ч)</label>
+              <input type="number" step="1" id="jkhElec" placeholder="0">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Сумма к оплате (₽)</label>
+              <input type="number" step="0.01" id="jkhSum" placeholder="0.00">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn btn-primary w-100" id="btnSaveJkh">+ Записать показания</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Период</th>
+                  <th>ХВС (м³)</th>
+                  <th>ГВС (м³)</th>
+                  <th>Свет (кВт·ч)</th>
+                  <th>Сумма (₽)</th>
+                  <th>Внёс</th>
+                  <th>Статус оплаты</th>
+                </tr>
+              </thead>
+              <tbody id="jkhTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: USERS (ADMIN) -->
+      <div id="tab-users" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2>Управление жильцами и правами доступа (Квартира №15)</h2>
+          </div>
+          <div class="grid-3" style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:14px;">
+            <div class="field" style="margin:0;">
+              <label>ФИО / Имя жильца</label>
+              <input type="text" id="newUserName" placeholder="Например: Иванов Иван">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Логин</label>
+              <input type="text" id="newUserLogin" placeholder="ivanov">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Пароль</label>
+              <input type="text" id="newUserPass" placeholder="12345">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Роль</label>
+              <select id="newUserRole">
+                <option value="resident">Жилец (исполнитель)</option>
+                <option value="admin">Ответственный (администратор)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn btn-primary w-100" id="btnCreateUser">+ Добавить пользователя</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ФИО</th>
+                  <th>Логин</th>
+                  <th>Пароль</th>
+                  <th>Роль</th>
+                  <th>Удаление</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW DOC -->
+<div id="modalNewDoc" class="modal-bg hidden">
+  <div class="modal">
+    <div class="card-head">
+      <h2>Новый документ по квартире №15</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCloseNewDoc">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Тип документа</label>
+        <select id="docType">
+          <option value="ПРИКАЗ">Приказ</option>
+          <option value="РАСПОРЯЖЕНИЕ">Распоряжение</option>
+          <option value="СЛУЖЕБНАЯ ЗАПИСКА">Служебная записка</option>
+          <option value="АКТ / ПРОТОКОЛ">Акт / Протокол</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Номер документа</label>
+        <input type="text" id="docNum" value="01-КВ15">
+      </div>
+    </div>
+    <div class="field">
+      <label>Заголовок документа</label>
+      <input type="text" id="docTitle" placeholder="О проведении уборки и передаче показаний счётчиков">
+    </div>
+    <div class="field">
+      <label>Текст документа</label>
+      <textarea id="docBody" rows="4" placeholder="1. Назначить ответственным за..."></textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Ответственный исполнитель</label>
+        <select id="docAssignee"></select>
+      </div>
+      <div class="field">
+        <label>Контрольный срок</label>
+        <input type="text" id="docDeadline" placeholder="30.11.2026">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+      <button type="button" class="btn btn-outline" id="btnCancelNewDoc">Отмена</button>
+      <button type="button" class="btn btn-primary" id="btnSaveDoc">Издать и подписать ЭП</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VIEW / PRINT DOC -->
+<div id="modalViewDoc" class="modal-bg hidden">
+  <div class="modal">
+    <div class="card-head no-print">
+      <h2>Просмотр и печать документа</h2>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Печать / PDF</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseViewDoc">✕</button>
+      </div>
+    </div>
+    <div id="printArea">
+      <div style="text-align:center;font-weight:700;font-size:15px;text-transform:uppercase;">
+        ВНУТРЕННИЙ ДОКУМЕНТООБОРОТ • КВАРТИРА №15
+      </div>
+      <hr style="border:none;border-top:2px solid #0f172a;margin:8px 0 14px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;">
+        <span id="viewDocDate"></span>
+        <span id="viewDocNum" style="font-weight:700;"></span>
+      </div>
+      <div id="viewDocType" style="text-align:center;font-weight:700;font-size:16px;margin-bottom:4px;"></div>
+      <div id="viewDocTitle" style="text-align:center;font-weight:600;font-size:14px;margin-bottom:16px;"></div>
+      <div id="viewDocBody" style="font-size:14px;line-height:1.55;white-space:pre-wrap;margin-bottom:20px;"></div>
+      <div style="font-size:13px;margin-bottom:14px;">
+        <div><strong>Ответственный исполнитель:</strong> <span id="viewDocAssignee"></span></div>
+        <div><strong>Контрольный срок:</strong> <span id="viewDocDeadline"></span></div>
+        <div><strong>Статус:</strong> <span id="viewDocStatus"></span></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+        <div id="viewStampBox"></div>
+        <div style="font-size:13px;text-align:right;">
+          <div>Ответственный по квартире №15</div>
+          <div style="font-weight:700;margin-top:4px;">Зыков Р. В.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SUPABASE_URL = "https://wwmstnltjonpxgvceyke.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_q35ASy2lBm-Ptwe-0uqEJg_el_roxa6";
+  const STORE_ID = "kvartira15_edo_v1";
+
+  const DEFAULT_STATE = {
+    users: [
+      { id: "u1", name: "Зыков Ратибор Вячеславович", login: "zykov_admin", pass: "7B2026", role: "admin" }
+    ],
+    docs: [
+      {
+        id: "d1",
+        num: "01-КВ15",
+        date: "28.11.2026",
+        type: "ПРИКАЗ",
+        title: "«О вводе в эксплуатацию системы документооборота квартиры №15»",
+        body: "1. Утвердить порядок ведения приказов, графика дежурств и учёта показаний приборов учёта ЖКХ в квартире №15.\n2. Ответственным жильцам своевременно отмечать исполнение назначенных поручений.",
+        assignee: "Зыков Ратибор Вячеславович",
+        deadline: "30.11.2026",
+        status: "Исполнено",
+        signedBy: "Зыков Ратибор Вячеславович"
+      }
+    ],
+    duties: [
+      { id: "dt1", date: "29.11.2026", task: "Влажная уборка и вынос мусора", user: "Зыков Ратибор Вячеславович", done: false }
+    ],
+    jkh: [
+      { id: "j1", period: "Ноябрь 2026", cold: "12.40", hot: "8.15", elec: "245", sum: "4350.00", author: "Зыков Ратибор Вячеславович", paid: true }
+    ]
+  };
+
+  let state = JSON.parse(localStorage.getItem(STORE_ID) || "null") || JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let currentUser = null;
+
+  function saveLocal() {
+    localStorage.setItem(STORE_ID, JSON.stringify(state));
+  }
+
+  async function syncPull() {
+    const badge = document.getElementById("syncBadge");
+    try {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/journal_store?id=eq." + STORE_ID + "&select=data", {
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const rows = await res.json();
+      if (rows && rows.length > 0 && rows[0].data) {
+        state = rows[0].data;
+        saveLocal();
+        if (currentUser) renderAll();
+      } else {
+        await syncPush();
+      }
+      badge.textContent = "Онлайн • Квартира №15";
+      badge.style.background = "rgba(22,163,74,0.35)";
+    } catch (e) {
+      badge.textContent = "Локальный режим";
+      badge.style.background = "rgba(217,119,6,0.4)";
+    }
+  }
+
+  async function syncPush() {
+    saveLocal();
+    try {
+      await fetch(SUPABASE_URL + "/rest/v1/journal_store", {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({ id: STORE_ID, data: state })
+      });
+    } catch (e) {}
+  }
+
+  function esc(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function doLogin() {
+    const u = document.getElementById("loginUser").value.trim();
+    const p = document.getElementById("loginPass").value.trim();
+    const found = (state.users || []).find(x => x.login === u && x.pass === p);
+    if (!found) {
+      document.getElementById("loginErr").classList.remove("hidden");
+      return;
+    }
+    document.getElementById("loginErr").classList.add("hidden");
+    currentUser = found;
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    document.getElementById("currentUserLabel").textContent = found.name + (found.role === "admin" ? " (Админ)" : "");
+    document.querySelectorAll(".admin-only").forEach(el => {
+      el.classList.toggle("hidden", found.role !== "admin");
+    });
+    renderAll();
+    syncPull();
+  }
+
+  document.getElementById("btnDoLogin").addEventListener("click", doLogin);
+  document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    currentUser = null;
+    document.getElementById("appScreen").classList.add("hidden");
+    document.getElementById("loginScreen").classList.remove("hidden");
+  });
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+    });
+  });
+
+  function renderAll() {
+    renderSelects();
+    renderDocs();
+    renderDuties();
+    renderJkh();
+    renderUsers();
+  }
+
+  function renderSelects() {
+    const opts = (state.users || []).map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("");
+    document.getElementById("docAssignee").innerHTML = opts;
+    document.getElementById("dutyUser").innerHTML = opts;
+  }
+
+  function renderDocs() {
+    const docs = state.docs || [];
+    document.getElementById("statTotalDocs").textContent = docs.length;
+    document.getElementById("statActiveDocs").textContent = docs.filter(d => d.status !== "Исполнено").length;
+    document.getElementById("statDoneDocs").textContent = docs.filter(d => d.status === "Исполнено").length;
+
+    const tb = document.getElementById("docsTableBody");
+    tb.innerHTML = docs.map(d => {
+      const pillClass = d.status === "Исполнено" ? "pill-done" : (d.status === "В работе" ? "pill-work" : "pill-new");
+      return `<tr>
+        <td><strong>${esc(d.num)}</strong></td>
+        <td>${esc(d.date)}</td>
+        <td><div style="font-size:11px;color:#64748b;">${esc(d.type)}</div><strong>${esc(d.title)}</strong></td>
+        <td>${esc(d.assignee)}</td>
+        <td>${esc(d.deadline)}</td>
+        <td><span class="pill ${pillClass}">${esc(d.status)}</span></td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="viewDoc('${esc(d.id)}')">Бланк / Печать</button>
+          ${d.status !== "Исполнено" ? `<button type="button" class="btn btn-ok btn-sm" onclick="markDocDone('${esc(d.id)}')">✓ Исполнено</button>` : ""}
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  window.markDocDone = function(id) {
+    const d = (state.docs || []).find(x => x.id === id);
+    if (d) {
+      d.status = "Исполнено";
+      renderDocs();
+      syncPush();
+    }
+  };
+
+  window.viewDoc = function(id) {
+    const d = (state.docs || []).find(x => x.id === id);
+    if (!d) return;
+    document.getElementById("viewDocDate").textContent = "от " + d.date + " г.";
+    document.getElementById("viewDocNum").textContent = "№ " + d.num;
+    document.getElementById("viewDocType").textContent = d.type;
+    document.getElementById("viewDocTitle").textContent = d.title;
+    document.getElementById("viewDocBody").textContent = d.body;
+    document.getElementById("viewDocAssignee").textContent = d.assignee;
+    document.getElementById("viewDocDeadline").textContent = d.deadline;
+    document.getElementById("viewDocStatus").textContent = d.status;
+    document.getElementById("viewStampBox").innerHTML = `
+      <div class="ep-stamp">
+        <div class="ep-title">ДОКУМЕНТ ПОДПИСАН ЭЛЕКТРОННОЙ ПОДПИСЬЮ</div>
+        <div><strong>Организация:</strong> ${esc(d.signedBy || "Зыков Ратибор Вячеславович")}</div>
+        <div><strong>Сертификат:</strong> 7F3A9D4E2B6F1C8D5A4E9F7D3B2E1C9F4A7D6F2</div>
+        <div><strong>Издатель:</strong> Зыков Ратибор Вячеславович</div>
+        <div><strong>Действителен:</strong> с 01.11.2026 по 01.11.2027</div>
+      </div>`;
+    document.getElementById("modalViewDoc").classList.remove("hidden");
+  };
+
+  document.getElementById("btnOpenNewDoc").addEventListener("click", () => {
+    const nextNum = String((state.docs || []).length + 1).padStart(2, "0") + "-КВ15";
+    document.getElementById("docNum").value = nextNum;
+    document.getElementById("docTitle").value = "";
+    document.getElementById("docBody").value = "";
+    document.getElementById("modalNewDoc").classList.remove("hidden");
+  });
+  document.getElementById("btnCloseNewDoc").addEventListener("click", () => document.getElementById("modalNewDoc").classList.add("hidden"));
+  document.getElementById("btnCancelNewDoc").addEventListener("click", () => document.getElementById("modalNewDoc").classList.add("hidden"));
+  document.getElementById("btnCloseViewDoc").addEventListener("click", () => document.getElementById("modalViewDoc").classList.add("hidden"));
+
+  document.getElementById("btnSaveDoc").addEventListener("click", () => {
+    const title = document.getElementById("docTitle").value.trim();
+    const body = document.getElementById("docBody").value.trim();
+    if (!title) return;
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0") + "." + String(now.getMonth() + 1).padStart(2, "0") + "." + now.getFullYear();
+    state.docs.unshift({
+      id: "d" + Date.now(),
+      num: document.getElementById("docNum").value.trim() || "01-КВ15",
+      date: dd,
+      type: document.getElementById("docType").value,
+      title: "«" + title.replace(/^«|»$/g, "") + "»",
+      body: body || "Исполнить в установленный срок.",
+      assignee: document.getElementById("docAssignee").value,
+      deadline: document.getElementById("docDeadline").value.trim() || dd,
+      status: "На исполнении",
+      signedBy: currentUser.name
+    });
+    document.getElementById("modalNewDoc").classList.add("hidden");
+    renderDocs();
+    syncPush();
+  });
+
+  function renderDuties() {
+    const tb = document.getElementById("dutiesTableBody");
+    tb.innerHTML = (state.duties || []).map(dt => `<tr>
+      <td>${esc(dt.date)}</td>
+      <td>${esc(dt.task)}</td>
+      <td>${esc(dt.user)}</td>
+      <td><span class="pill ${dt.done ? "pill-done" : "pill-work"}">${dt.done ? "Выполнено" : "Ожидает"}</span></td>
+      <td>
+        ${!dt.done ? `<button type="button" class="btn btn-ok btn-sm" onclick="toggleDuty('${esc(dt.id)}')">✓ Отметить</button>` : ""}
+        <button type="button" class="btn btn-outline btn-sm" onclick="delDuty('${esc(dt.id)}')">Удалить</button>
+      </td>
+    </tr>`).join("");
+  }
+
+  document.getElementById("btnSaveDuty").addEventListener("click", () => {
+    const date = document.getElementById("dutyDate").value.trim();
+    const task = document.getElementById("dutyTask").value.trim();
+    if (!date || !task) return;
+    state.duties.unshift({
+      id: "dt" + Date.now(),
+      date,
+      task,
+      user: document.getElementById("dutyUser").value,
+      done: false
+    });
+    document.getElementById("dutyDate").value = "";
+    document.getElementById("dutyTask").value = "";
+    renderDuties();
+    syncPush();
+  });
+
+  window.toggleDuty = function(id) {
+    const item = (state.duties || []).find(x => x.id === id);
+    if (item) { item.done = true; renderDuties(); syncPush(); }
+  };
+  window.delDuty = function(id) {
+    state.duties = (state.duties || []).filter(x => x.id !== id);
+    renderDuties();
+    syncPush();
+  };
+
+  function renderJkh() {
+    const tb = document.getElementById("jkhTableBody");
+    tb.innerHTML = (state.jkh || []).map(j => `<tr>
+      <td><strong>${esc(j.period)}</strong></td>
+      <td>${esc(j.cold)}</td>
+      <td>${esc(j.hot)}</td>
+      <td>${esc(j.elec)}</td>
+      <td><strong>${esc(j.sum)} ₽</strong></td>
+      <td>${esc(j.author)}</td>
+      <td>
+        ${j.paid
+          ? `<span class="pill pill-done">Оплачено</span>`
+          : `<button type="button" class="btn btn-ok btn-sm" onclick="payJkh('${esc(j.id)}')">Отметить оплату</button>`}
+      </td>
+    </tr>`).join("");
+  }
+
+  document.getElementById("btnSaveJkh").addEventListener("click", () => {
+    const period = document.getElementById("jkhPeriod").value.trim();
+    if (!period) return;
+    state.jkh.unshift({
+      id: "j" + Date.now(),
+      period,
+      cold: document.getElementById("jkhCold").value || "0",
+      hot: document.getElementById("jkhHot").value || "0",
+      elec: document.getElementById("jkhElec").value || "0",
+      sum: document.getElementById("jkhSum").value || "0",
+      author: currentUser.name,
+      paid: false
+    });
+    document.getElementById("jkhPeriod").value = "";
+    renderJkh();
+    syncPush();
+  });
+
+  window.payJkh = function(id) {
+    const item = (state.jkh || []).find(x => x.id === id);
+    if (item) { item.paid = true; renderJkh(); syncPush(); }
+  };
+
+  function renderUsers() {
+    const tb = document.getElementById("usersTableBody");
+    tb.innerHTML = (state.users || []).map(u => `<tr>
+      <td><strong>${esc(u.name)}</strong></td>
+      <td>${esc(u.login)}</td>
+      <td>${esc(u.pass)}</td>
+      <td>${u.role === "admin" ? "Администратор" : "Жилец"}</td>
+      <td>
+        ${u.login !== "zykov_admin"
+          ? `<button type="button" class="btn btn-danger btn-sm" onclick="delUser('${esc(u.id)}')">Удалить</button>`
+          : `<span style="color:#64748b;font-size:12px;">Владелец</span>`}
+      </td>
+    </tr>`).join("");
+  }
+
+  document.getElementById("btnCreateUser").addEventListener("click", () => {
+    const name = document.getElementById("newUserName").value.trim();
+    const login = document.getElementById("newUserLogin").value.trim();
+    const pass = document.getElementById("newUserPass").value.trim();
+    const role = document.getElementById("newUserRole").value;
+    if (!name || !login || !pass) return;
+    if ((state.users || []).some(u => u.login === login)) return;
+    state.users.push({ id: "u" + Date.now(), name, login, pass, role });
+    document.getElementById("newUserName").value = "";
+    document.getElementById("newUserLogin").value = "";
+    document.getElementById("newUserPass").value = "";
+    renderAll();
+    syncPush();
+  });
+
+  window.delUser = function(id) {
+    state.users = (state.users || []).filter(u => u.id !== id);
+    renderAll();
+    syncPush();
+  };
+
+  setInterval(() => { if (currentUser) syncPull(); }, 5000);
+})();
+</script>
+</body>
+</html>
